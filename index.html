@@ -1,724 +1,554 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HTML Video Studio</title>
-    <style>
-        :root {
-            --bg-main: #12141a;
-            --bg-panel: #1b1e26;
-            --bg-editor: #0f1115;
-            --border: #2a2e3a;
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --danger: #ef4444;
-            --danger-hover: #dc2626;
-            --success: #10b981;
-            --text-main: #f3f4f6;
-            --text-sub: #9ca3af;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        /* Top Bar */
-        header {
-            height: 60px;
-            background-color: var(--bg-panel);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 1.5rem;
-            z-index: 10;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 700;
-            font-size: 1.1rem;
-            letter-spacing: 0.5px;
-        }
-
-        .brand-dot {
-            width: 12px;
-            height: 12px;
-            background-color: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--primary);
-        }
-
-        .controls {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        /* Buttons & Toggles */
-        button {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            cursor: pointer;
-            border: 1px solid transparent;
-            transition: all 0.2s ease;
-        }
-
-        .btn-primary { background-color: var(--primary); color: #fff; }
-        .btn-primary:hover { background-color: var(--primary-hover); }
-
-        .btn-danger { background-color: var(--danger); color: #fff; }
-        .btn-danger:hover { background-color: var(--danger-hover); }
-
-        .btn-outline {
-            background-color: transparent;
-            border-color: var(--border);
-            color: var(--text-main);
-        }
-        .btn-outline:hover { background-color: rgba(255, 255, 255, 0.05); }
-
-        .audio-toggle {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .recording-timer {
-            font-family: monospace;
-            font-size: 1rem;
-            color: var(--danger);
-            display: none;
-            align-items: center;
-            gap: 6px;
-            font-weight: bold;
-        }
-
-        .pulse-indicator {
-            width: 8px;
-            height: 8px;
-            background-color: var(--danger);
-            border-radius: 50%;
-            animation: pulse 1s infinite alternate;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 0.3; transform: scale(0.9); }
-            100% { opacity: 1; transform: scale(1.2); }
-        }
-
-        /* Workspace Grid */
-        .workspace {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            overflow: hidden;
-        }
-
-        /* Editor Section */
-        .editor-container {
-            display: flex;
-            flex-direction: column;
-            border-right: 1px solid var(--border);
-            background: var(--bg-editor);
-        }
-
-        .section-header {
-            height: 40px;
-            padding: 0 1rem;
-            background-color: var(--bg-panel);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        textarea {
-            flex: 1;
-            background: transparent;
-            color: #d1d5db;
-            border: none;
-            outline: none;
-            resize: none;
-            padding: 1rem;
-            font-family: "Fira Code", monospace;
-            font-size: 0.9rem;
-            line-height: 1.5;
-            tab-size: 2;
-        }
-
-        /* Preview Stage */
-        .preview-container {
-            display: flex;
-            flex-direction: column;
-            background-color: #0b0c0e;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-            position: relative;
-        }
-
-        .stage-wrapper {
-            width: 100%;
-            max-width: 800px;
-            aspect-ratio: 16 / 9;
-            background-color: #000;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-            position: relative;
-        }
-
-        /* Fullscreen styles for Stage Wrapper */
-        .stage-wrapper:fullscreen {
-            max-width: 100vw;
-            width: 100vw;
-            height: 100vh;
-            border-radius: 0;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #000;
-        }
-
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-        }
-
-        /* 5-Second Hold Countdown Overlay */
-        .countdown-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(8px);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 50;
-            color: #fff;
-            text-align: center;
-        }
-
-        .countdown-number {
-            font-size: 6rem;
-            font-weight: 800;
-            color: var(--primary);
-            line-height: 1;
-            margin-bottom: 1rem;
-            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .countdown-tip {
-            font-size: 1.2rem;
-            font-weight: 500;
-            color: var(--text-main);
-            max-width: 480px;
-            line-height: 1.5;
-        }
-
-        .countdown-tip span {
-            color: var(--danger);
-            font-weight: 700;
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Export / Video Download Modal */
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(4px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-        }
-
-        .modal-content {
-            background-color: var(--bg-panel);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.5rem;
-            width: 90%;
-            max-width: 650px;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .modal-content video {
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            border-radius: 6px;
-            background-color: #000;
-        }
-
-        .modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-    </style>
-</head>
-<body>
-
-    <!-- Header Controls -->
-    <header>
-        <div class="brand">
-            <span class="brand-dot"></span>
-            HTML Video Studio
-        </div>
-
-        <div class="controls">
-            <!-- Recording Indicator & Timer -->
-            <div class="recording-timer" id="recordingTimer">
-                <span class="pulse-indicator"></span>
-                <span id="timeDisplay">00:00</span>
-            </div>
-
-            <!-- Audio Options -->
-            <label class="audio-toggle">
-                <input type="checkbox" id="micToggle"> Include Mic Audio
-            </label>
-
-            <!-- Actions -->
-            <button class="btn-outline" id="runBtn">▶ Run Preview</button>
-            <button class="btn-danger" id="recordBtn">● Start Recording</button>
-        </div>
-    </header>
-
-    <!-- Workspace -->
-    <div class="workspace">
-        <!-- HTML Code Editor -->
-        <section class="editor-container">
-            <div class="section-header">
-                <span>Code Editor (HTML, CSS, JS)</span>
-                <span>Auto-Stop Hook Ready</span>
-            </div>
-            <textarea id="codeEditor" spellcheck="false"></textarea>
-        </section>
-
-        <!-- Preview Stage -->
-        <section class="preview-container">
-            <div class="stage-wrapper" id="stageWrapper">
-                <!-- 5s Hold Overlay -->
-                <div class="countdown-overlay" id="countdownOverlay">
-                    <div class="countdown-number" id="countdownNumber">5</div>
-                    <div class="countdown-tip">
-                        Click <span>"Hide"</span> on the bottom screen-share toolbar now!<br>
-                        Recording starts immediately after.
-                    </div>
-                </div>
-                <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
-            </div>
-        </section>
-    </div>
-
-    <!-- Export / Video Download Modal -->
-    <div class="modal" id="exportModal">
-        <div class="modal-content">
-            <h3>Recording Complete</h3>
-            <video id="recordedVideo" controls autoplay playsinline></video>
-            <div class="modal-actions">
-                <button class="btn-outline" id="closeModalBtn">Dismiss</button>
-                <button class="btn-primary" id="downloadWebmBtn">Download WebM</button>
-                <button class="btn-primary" id="downloadMp4Btn" style="display:none;">Download MP4</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // DOM Selectors
-        const codeEditor = document.getElementById('codeEditor');
-        const previewFrame = document.getElementById('previewFrame');
-        const stageWrapper = document.getElementById('stageWrapper');
-        const countdownOverlay = document.getElementById('countdownOverlay');
-        const countdownNumber = document.getElementById('countdownNumber');
-        const runBtn = document.getElementById('runBtn');
-        const recordBtn = document.getElementById('recordBtn');
-        const micToggle = document.getElementById('micToggle');
-        const recordingTimer = document.getElementById('recordingTimer');
-        const timeDisplay = document.getElementById('timeDisplay');
-        const exportModal = document.getElementById('exportModal');
-        const recordedVideo = document.getElementById('recordedVideo');
-        const downloadWebmBtn = document.getElementById('downloadWebmBtn');
-        const downloadMp4Btn = document.getElementById('downloadMp4Btn');
-        const closeModalBtn = document.getElementById('closeModalBtn');
-
-        // State variables
-        let mediaRecorder = null;
-        let recordedChunks = [];
-        let timerInterval = null;
-        let recordingSeconds = 0;
-        let isRecording = false;
-        let mixedStream = null;
-
-        // Default Animation Template with TTS Voice-over & Auto-Stop Signal
-        const defaultTemplate = `<!DOCTYPE html>
+<!doctype html>
 <html>
 <head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Contro Maker • Trip World</title>
 <style>
+  * {
+    box-sizing: border-box;
+  }
   body {
     margin: 0;
-    height: 100vh;
+    background: #132c32;
+    color: #fff;
+    font: 15px system-ui;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+  }
+  header {
+    position: fixed;
+    top: 18px;
+    left: 20px;
+    right: 20px;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  header button {
+    pointer-events: auto;
+  }
+  small {
+    color: #b9d6c8;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  button,input {
+    font: inherit;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px;
+  }
+  button {
+    cursor: pointer;
+    background: #f8c66b;
+    color: #20342e;
+    font-weight: 750;
+  }
+  button:hover {
+    filter: brightness(1.1);
+  }
+  input {
+    background: #fff;
+    color: #18332d;
+    min-width: 0;
+    width: 100%;
+  }
+  #panel {
+    position: fixed;
+    bottom: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px,94vw);
+    max-height: 45vh;
+    overflow: auto;
+    background: #142e32e8;
+    border: 1px solid #ffffff35;
+    border-radius: 22px;
+    padding: 16px;
+    backdrop-filter: blur(12px);
+  }
+  #panel h2 {
+    margin: 0 0 10px;
+    font-size: 20px;
+  }
+  .line {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0;
     align-items: center;
-    background: radial-gradient(circle at center, #1e1b4b, #0f172a);
+  }
+  .line>* {
+    flex: 1;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .chips button {
+    background: #34535a;
     color: white;
-    font-family: sans-serif;
-    overflow: hidden;
+    padding: 9px;
   }
-  .card {
-    text-align: center;
-    transform: scale(0.6);
-    opacity: 0;
-    animation: entrance 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  .chips .on {
+    background: #f8c66b;
+    color: #20342e;
   }
-  .orb {
-    width: 90px;
-    height: 90px;
-    background: linear-gradient(45deg, #ec4899, #8b5cf6);
-    border-radius: 50%;
-    margin: 0 auto 20px auto;
-    filter: blur(1px);
-    box-shadow: 0 0 35px #8b5cf6;
-    animation: float 2s ease-in-out infinite alternate;
+  nav {
+    position: fixed;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    width: max-content;
+    max-width: 98vw;
   }
-  h1 { font-size: 2.5rem; margin: 0; font-weight: 800; }
-  p { color: #94a3b8; font-size: 1.2rem; margin-top: 10px; }
-  .caption {
-    margin-top: 30px;
-    font-size: 1rem;
-    color: #38bdf8;
-    background: rgba(0,0,0,0.4);
-    padding: 6px 14px;
+  nav button {
+    background: #18383c;
+    color: #fff;
+    border: 1px solid #ffffff30;
+  }
+  nav .on {
+    background: #f8c66b;
+    color: #20342e;
+  }
+  #labels {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tag {
+    position: absolute;
+    transform: translate(-50%,-100%);
+    background: #142e32db;
     border-radius: 20px;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 5px 10px;
+    white-space: nowrap;
+    font-size: 12px;
+    pointer-events: auto;
+    cursor: pointer;
   }
-  @keyframes entrance {
-    0% { transform: scale(0.6); opacity: 0; }
-    50% { transform: scale(1.05); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+  #notice {
+    position: fixed;
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #f8c66b;
+    color: #20342e;
+    padding: 10px;
+    border-radius: 12px;
+    display: none;
   }
-  @keyframes float {
-    from { transform: translateY(0px); }
-    to { transform: translateY(-15px); }
+  @media(max-width:500px) {
+    header {
+      top: 10px;
+      left: 10px;
+      right: 10px;
+    }
+    h1 {
+      font-size: 17px;
+    }
+    nav button {
+      padding: 10px;
+      font-size: 12px;
+    }
   }
+  @media print {
+    canvas,header,nav,#labels {
+      display: none;
+    }
+    #panel {
+      position: static;
+      transform: none;
+      width: 100%;
+      max-height: none;
+      color: black;
+      background: white;
+    }
+  }
+  canvas {
+    touch-action: none;
+  }
+  #panel {
+    background: #142e32c9;
+    max-height: 36vh;
+    padding: 12px;
+    border-radius: 18px;
+  }
+  #panel h2 {
+    font-size: 17px;
+  }
+  .sharePop {
+    background: #ffe09a;
+    color: #233a34;
+    font-weight: 900;
+    animation: pop .35s ease-out;
+    z-index: 5;
+    pointer-events: none;
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: .4;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  .tag {
+    border: 1px solid #ffffff55;
+    box-shadow: 0 4px 12px #0003;
+  }
+  nav button {
+    border-radius: 30px;
+  }
+  #panel button:active {
+    scale: .96;
+  }
+
+
+  #views { position:fixed; top:76px; right:16px; display:flex; gap:5px; z-index:4; }
+  #views button { padding:8px; background:#18383c; color:white; }
+  #views button.on { background:#f8c66b; color:#20342e; }
+  #route { position:fixed; top:125px; left:16px; width:min(270px,42vw); padding:10px; background:#17363de8; border-radius:16px; z-index:3; }
+  #route svg { width:100%; display:block; overflow:visible; }
+  #route button { padding:5px; font-size:11px; background:transparent; color:white; }
+  #route button.on { color:#f8c66b; }
+  #route .stops { display:flex; flex-wrap:wrap; justify-content:space-between; }
+  #route.full { width:min(650px,94vw); left:50%; top:22%; transform:translateX(-50%); }
+  #route.full svg { max-height:30vh; }
+  canvas { touch-action:none; }
+  @media print { #route,#views { display:none; } }
+  @media(max-width:500px) { #views { top:57px; right:8px; } #route { top:100px; left:8px; } }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="orb"></div>
-    <h1>Motion Studio AI</h1>
-    <p>Automated Recording & Voiceover</p>
-    <div class="caption" id="captionBox">Initializing audio...</div>
-  </div>
+<header>
+<div>
+<h1>CONTRO MAKER</h1>
+<small>by AnimaaG · Trip World</small>
+</div>
+<button id=total>₹0</button>
+</header>
+<div id="views" aria-label="Camera mode">
+<button data-view="auto" class="on">Auto</button><button data-view="map">2D</button><button data-view="iso">2.5D</button><button data-view="world">3D</button>
+</div>
+<aside id="route" aria-label="Interactive trip map">
+<svg viewBox="0 0 300 100" role="img" aria-label="Road from crew camp to settlement">
+<path d="M15 72 Q40 10 70 40 T125 55 T180 35 T235 60 T285 25" fill="none" stroke="#7caa99" stroke-width="13" stroke-linecap="round"/>
+<path id="mapRoad" d="M15 72 Q40 10 70 40 T125 55 T180 35 T235 60 T285 25" fill="none" stroke="#f8c66b" stroke-width="2" stroke-dasharray="5 5"/>
+<g fill="#fff" stroke="#17363d" stroke-width="2"><circle cx="15" cy="72" r="6"/><circle cx="70" cy="40" r="6"/><circle cx="125" cy="55" r="6"/><circle cx="180" cy="35" r="6"/><circle cx="235" cy="60" r="6"/><circle cx="285" cy="25" r="6"/></g>
+<g id="mapVan"><rect x="-9" y="-6" width="18" height="12" rx="4" fill="#f8c66b"/><rect x="2" y="-4" width="5" height="8" rx="1" fill="#41616b"/></g>
+</svg><div class="stops"><button data-stop="Crew">Crew</button><button data-stop="Stay">Stay</button><button data-stop="Food">Food</button><button data-stop="Fuel">Fuel</button><button data-stop="Fun">Fun</button><button data-stop="Camp">Camp</button></div>
+</aside>
+<div id=labels>
+</div>
+<div id=notice>
+</div>
+<section id=panel>Loading the 3D world… Internet is required for the 3D engine.</section>
+<nav>
+<button data-stage=0>01 · Crew</button>
+<button data-stage=1>02 · Road trip</button>
+<button data-stage=2>03 · Campfire</button>
+</nav>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $ = s => document.querySelector(s), money = n => '₹' + (n / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let data;
+try {
+    data = JSON.parse(localStorage.getItem('contro3d'));
+}
+catch { }
+data = data || { name: 'Weekend escape', members: [], expenses: [], payments: [] };
+const save = () => localStorage.setItem('contro3d', JSON.stringify(data));
+let stage = 0, cat = 'Stay', payer = 0, selected = new Set(), amount = '', note = '', actors = [], labels = [], coins = [], start = performance.now(), target = new T.Vector3(), camTarget = new T.Vector3(), cameraPos = new T.Vector3();
+const scene = new T.Scene();
+scene.background = new T.Color('#9ec8c1');
+scene.fog = new T.Fog('#9ec8c1', 55, 125);
+const perspective = new T.PerspectiveCamera(42, innerWidth / innerHeight, .1, 180);
+const orthographic = new T.OrthographicCamera(-15,15,15,-15,.1,180);
+let camera = perspective;
+let viewMode = 'auto', pitchOffset = 0, mapProgress = 0;
+function resizeIso() {
+    const h = 15 * zoom;
+    const w = h * innerWidth / innerHeight;
+    Object.assign(orthographic,{left:-w,right:w,top:h,bottom:-h});
+    orthographic.updateProjectionMatrix();
+}
+function updateView() {
+    const next = viewMode === 'iso' ? orthographic : perspective;
+    if (next !== camera) { next.position.copy(camera.position); next.quaternion.copy(camera.quaternion); camera = next; }
+    $('#route').classList.toggle('full',viewMode === 'map');
+    renderer.domElement.style.opacity = viewMode === 'map' ? '.18' : '1';
+    $('#labels').style.visibility = viewMode === 'map' ? 'hidden' : 'visible';
+    document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===viewMode));
+}
 
-  <script>
-    // Audio synthesis / Voiceover
-    function speakText(text, callback) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1.0;
-        utterance.pitch = 1.0;
-        utterance.onend = callback;
-        window.speechSynthesis.speak(utterance);
-      } else {
-        setTimeout(callback, 3000);
-      }
+camera.position.set(16, 19, 25);
+const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+scene.add(new T.HemisphereLight(0xfff5da, 0x456c60, 2.2));
+const sun = new T.DirectionalLight(0xffe0a2, 3);
+sun.position.set(-12, 25, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 35, bottom: -35 });
+scene.add(sun);
+const mat = c => new T.MeshStandardMaterial({ color: c, roughness: .85 });
+function mesh(g, c, x, y, z, p = scene) { let m = new T.Mesh(g, mat(c)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; }
+const box = (x, y, z, w, h, d, c, p) => mesh(new T.BoxGeometry(w, h, d), c, x, y, z, p), ball = (x, y, z, r, c, p) => mesh(new T.IcosahedronGeometry(r, 1), c, x, y, z, p), cone = (x, y, z, r, h, c, p) => mesh(new T.ConeGeometry(r, h, 7), c, x, y, z, p);
+box(0, -.65, 0, 76, 1, 34, 0x648f62);
+const roadZ = x => 1.5 * Math.sin(x * .19);
+for (let x = -34; x < 34; x += .5) {
+    let r = box(x, -.08, roadZ(x), .65, .15, 4, 0x414b50);
+    r.rotation.y = -Math.atan(.285 * Math.cos(x * .19));
+}
+for (let x = -32; x < 34; x += 3) {
+    let r = box(x, .015, roadZ(x), 1.4, .03, .09, 0xffdf9b);
+    r.rotation.y = -Math.atan(.285 * Math.cos(x * .19));
+}
+for (let i = 0; i < 55; i++) {
+    let x = -36 + (i * 17.37) % 72, z = (i % 2 ? 1 : -1) * (7 + (i * 3.71) % 8);
+    box(x, .65, z, .25, 1.3, .25, 0x80583e);
+    cone(x, 2, z, 1, 2.8, i % 3 ? 0x326b51 : 0x527e43);
+}
+for (let i = 0; i < 8; i++)
+    cone(-35 + i * 10, 2, -15, 5, 7 + (i % 3) * 2, 0x789b83);
+function house(x, z, c) { box(x, 1, z, 4, 2, 3, c); let roof = mesh(new T.ConeGeometry(3.2, 1.7, 4), 0x8c4b38, x, 2.8, z); roof.rotation.y = Math.PI / 4; box(x, .75, z + 1.51, .8, 1.5, .1, 0x453d36); box(x + 1.2, 1.2, z + 1.53, .8, .7, .1, 0xffdf88); }
+house(-5, -5, 0xe6b982);
+house(4, -5, 0xe8a36e);
+house(12, -5, 0xe6d6a5);
+house(20, -5, 0x82b5b2);
+const destinations = [];
+const ray = new T.Raycaster();
+const pointer = new T.Vector2();
+function prop(x, z, cat) { let g = new T.Group(); g.position.set(x, 0, z); scene.add(g); g.userData.cat = cat; destinations.push(g); return g; }
+const lodge = prop(-5, -3, 'Stay');
+for (let x of [-1.5, 1.5]) {
+    box(x, 1, 0, .15, 2, .15, 0x77513b, lodge);
+}
+box(0, 2, 0, 3.8, .18, 1.8, 0x496f65, lodge);
+box(0, .15, .5, 3.8, .25, 1.7, 0xc08e59, lodge);
+const cafe = prop(4, -2.8, 'Food');
+for (let i = 0; i < 7; i++)
+    box(-1.5 + i * .5, 2, 0, .5, .15, 1.7, i % 2 ? 0xffe6b2 : 0xd96b4b, cafe);
+for (let x of [-1, 1]) {
+    box(x, .7, 1, .9, .12, .9, 0x936344, cafe);
+    box(x, .35, 1, .15, .7, .15, 0x563c30, cafe);
+    for (let z of [.3, 1.7])
+        box(x, .35, z, .5, .12, .45, 0xf0bd66, cafe);
+}
+const fuel = prop(12, -2.5, 'Fuel');
+for (let x of [-1, 1]) {
+    box(x, .8, 0, .65, 1.6, .55, 0xe9b750, fuel);
+    box(x, 1.15, .29, .43, .35, .04, 0x293e43, fuel);
+    box(x + .4, .7, 0, .09, 1, .1, 0x283d40, fuel);
+}
+box(0, 2.4, 0, 4, .18, 2, 0x4c8c87, fuel);
+const fun = prop(20, -2.8, 'Fun');
+let wheel = new T.Group();
+wheel.position.set(0, 2, 0);
+fun.add(wheel);
+let ring = mesh(new T.TorusGeometry(1.6, .08, 8, 32), 0xf3b65d, 0, 0, 0, wheel);
+for (let i = 0; i < 8; i++) {
+    let a = i * Math.PI / 4;
+    let spoke = box(0, 0, 0, .06, 3.1, .06, 0xf7dca1, wheel);
+    spoke.rotation.z = a;
+    ball(Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0, .23, colorsPlaceholder(i), wheel);
+}
+function colorsPlaceholder(i) { return [0xe46e59, 0x5db8a7, 0xe6b64e, 0x888ac8][i % 4]; }
+for (let x of [-.8, .8]) {
+    let b = box(x, 1, 0, .15, 2.3, .2, 0x6b4c3b, fun);
+    b.rotation.z = x * .35;
+}
+const van = new T.Group();
+scene.add(van);
+box(0, .9, 0, 2.5, 1.3, 1.4, 0xe9a94d, van);
+box(.6, 1.25, 0, 1.1, .6, 1.42, 0x41616b, van);
+for (let x of [-.8, .8])
+    for (let z of [-.75, .75]) {
+        let w = mesh(new T.CylinderGeometry(.37, .37, .23, 12), 0x263333, x, .4, z, van);
+        w.rotation.x = Math.PI / 2;
     }
+box(-.65, 1.25, .71, .8, .5, .03, 0x36515a, van);
+box(-.65, 1.25, -.71, .8, .5, .03, 0x36515a, van);
+box(1.26, .9, 0, .04, .35, 1.15, 0xeee1bd, van);
+for (let z of [-.5, .5])
+    ball(1.28, .8, z, .13, 0xfff1a3, van);
+box(-.5, 1.67, 0, 1.1, .22, .8, 0x9a6440, van);
+const fire = new T.Group();
+fire.position.set(29, 0, 4);
+scene.add(fire);
+for (let i = 0; i < 9; i++)
+    ball(Math.cos(i * .7) * 1.1, .2, Math.sin(i * .7) * 1.1, .3, 0x77736b, fire);
+const flame = cone(0, .8, 0, .55, 1.5, 0xff8c31, fire);
+const glow = new T.PointLight(0xff9c43, 8, 9);
+glow.position.y = 1;
+fire.add(glow);
+for (let i = 0; i < 3; i++) {
+    let t = cone(-28 + i * 4, 1.1, -5, 2, 2.2, [0xd99954, 0x529c92, 0xc46b59][i]);
+    t.rotation.y = .4;
+}
+const colors = [0xe6a54b, 0x5bb7aa, 0xd87e89, 0x8c91d6, 0x8fb85d, 0xe77d4d], roles = ['Snack Bandit', 'Budget Boss', 'Chaos Captain', 'Nap Expert', 'Drama DJ', 'Foodzilla'];
+function label(obj, text, click) { let el = document.createElement('div'); el.className = 'tag'; el.textContent = text; el.onclick = click; $('#labels').append(el); labels.push({ obj, el }); return el; }
+function rebuild() { coins.forEach(c=>scene.remove(c.m)); coins=[]; actors.forEach(a => scene.remove(a)); actors = []; labels.forEach(l => l.el.remove()); labels = []; data.members.forEach((name, i) => { let g = new T.Group(); scene.add(g); let c = colors[i % 6]; const body = ball(0, .94, 0, .53, c, g); body.scale.set(.85, 1.12, .65); let head = ball(0, 1.65, 0, .55, 0xeac19a, g); head.scale.set(1, .94, .86); let hair = ball(0, 1.91, -.07, .46, [0x49372e, 0x65442d, 0x302d38][i % 3], g); hair.scale.set(1, .48, .92); g.userData.limbs = []; for (let s of [-1, 1]) {
+    let eye = ball(s * .19, 1.69, .43, .13, 0xfff9e8, g);
+    eye.scale.z = .55;
+    ball(s * .19, 1.69, .50, .065, 0x20323b, g);
+    ball(s * .32, 1.53, .38, .09, 0xe88e79, g);
+    let leg = new T.Group();
+    leg.position.set(s * .22, .59, 0);
+    g.add(leg);
+    box(0, -.22, 0, .24, .48, .27, 0x354c59, leg);
+    ball(0, -.48, .12, .2, 0x403a35, leg).scale.set(.8, .5, 1.3);
+    let arm = new T.Group();
+    arm.position.set(s * .45, 1.15, 0);
+    g.add(arm);
+    ball(0, -.23, 0, .16, c, arm).scale.y = 1.8;
+    ball(0, -.48, 0, .14, 0xeac19a, arm);
+    g.userData.limbs.push({ leg, arm, s });
+} ball(0, 1.55, .51, .1, 0xe1a477, g); let smile = mesh(new T.TorusGeometry(.14, .025, 6, 12, Math.PI), 0x783e36, 0, 1.45, .46, g); smile.rotation.z = Math.PI; box(0, .98, -.39, .65, .72, .3, 0x9b704a, g); if (i % 3 === 0) {
+    cone(0, 2.16, 0, .54, .55, c, g);
+    box(0, 1.98, .22, 1.1, .09, .8, c, g);
+}
+else if (i % 3 === 1) {
+    ball(0, 2.02, 0, .48, c, g).scale.y = .45;
+    box(0, 1.98, .42, .7, .08, .5, c, g);
+}
+else {
+    for (let s of [-1, 1])
+        ball(s * .39, 2.02, 0, .22, c, g);
+} g.userData.index = i; actors.push(g); label(g, name, () => { if (stage === 1) {
+    payer = i;
+    render();
+} }); }); if (stage === 1)
+    ['Stay', 'Food', 'Fuel', 'Fun'].forEach((c, i) => { let o = new T.Object3D(); o.position.set([-5, 4, 12, 20][i], 2, -5); scene.add(o); label(o, c, () => { cat = c; render(); }); }); }
+function shares(e) { let q = Math.floor(e.amount / e.people.length), r = e.amount % e.people.length; return e.people.map((id, i) => [id, q + (i < r ? 1 : 0)]); }
+function balances() { let b = data.members.map(() => 0); data.expenses.forEach(e => { b[e.payer] += e.amount; shares(e).forEach(([i, v]) => b[i] -= v); }); data.payments.forEach(p => { b[p.from] += p.amount; b[p.to] -= p.amount; }); return b; }
+function transfers() { let b = balances(), out = []; for (let i = 0; i < b.length; i++)
+    for (let j = 0; j < b.length && b[i] < 0; j++)
+        if (b[j] > 0) {
+            let v = Math.min(-b[i], b[j]);
+            out.push({ from: i, to: j, amount: v });
+            b[i] += v;
+            b[j] -= v;
+        } return out; }
+function flash(s) { $('#notice').textContent = s; $('#notice').style.display = 'block'; setTimeout(() => $('#notice').style.display = 'none', 1800); }
+function animateMoney(from, to) { if (!actors[from] || !actors[to])
+    return; for (let i = 0; i < 6; i++) {
+    let m = mesh(new T.CylinderGeometry(.13, .13, .05, 12), 0xffce46, 0, 0, 0);
+    coins.push({ m, from, to, t: performance.now() + i * 65 });
+} }
+function go(s) { if (s && !data.members.length) {
+    flash('Add your crew first');
+    return;
+} stage = s; payer = Math.min(payer, Math.max(0, data.members.length - 1)); selected = new Set(data.members.map((_, i) => i)); rebuild(); render(); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(+b.dataset.stage));
+function render() { document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', +b.dataset.stage === stage)); $('#total').textContent = money(data.expenses.reduce((a, e) => a + e.amount, 0)); let p = $('#panel'); if (stage === 0) {
+    p.innerHTML = `<h2>Who's coming?</h2><div class=line><input id=trip value="${esc(data.name)}" aria-label="Trip name"></div><form id=crew class=line><input id=name placeholder="Member name" required maxlength=30><button>Add traveler</button></form><div class=chips>${data.members.map((n, i) => `<button data-remove=${i}>${esc(n)} · ${roles[i % 6]} ${data.expenses.length ? '' : '×'}</button>`).join('')}</div><div class=line><button id=next>Hit the road →</button></div>`;
+    $('#trip').onchange = e => { data.name = e.target.value; save(); };
+    $('#crew').onsubmit = e => { e.preventDefault(); let n = $('#name').value.trim(); if (!n)
+        return; data.members.push(n); save(); rebuild(); render(); $('#name').focus(); };
+    p.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { if (data.expenses.length)
+        return flash('Crew locked after expenses'); data.members.splice(+b.dataset.remove, 1); payer = 0; save(); rebuild(); render(); });
+    $('#next').onclick = () => go(1);
+}
+else if (stage === 1) {
+    p.innerHTML = `<div class=chips>${['Stay', 'Food', 'Fuel', 'Fun', 'Other'].map(c => `<button data-cat=${c} class=${c === cat ? 'on' : ''}>${c}</button>`).join('')}</div><div class=line><input id=amount type=number min=.01 step=.01 placeholder="₹ Amount" value="${esc(amount)}"><input id=note placeholder="Note (optional)" value="${esc(note)}"></div><small>Who paid?</small><div class=chips>${data.members.map((n, i) => `<button data-payer=${i} class=${i === payer ? 'on' : ''}>${esc(n)}</button>`).join('')}</div><small>Who joined? <span id=preview></span></small><div class=chips>${data.members.map((n, i) => `<button data-person=${i} class=${selected.has(i) ? 'on' : ''}>${esc(n)}</button>`).join('')}</div><div class=line><button id=add>Save pit stop</button><button id=finish>Settle →</button></div><details><summary>${data.expenses.length} pit stops</summary>${data.expenses.map((e, i) => `<div class=line><span>${esc(e.title)} · ${money(e.amount)}</span><button data-del=${i}>Undo</button></div>`).join('')}</details>`;
+    let preview = () => $('#preview').textContent = selected.size && +amount > 0 ? '≈ ' + money(Math.round(+amount * 100 / selected.size)) + ' each' : '';
+    $('#amount').oninput = e => { amount = e.target.value; preview(); };
+    $('#note').oninput = e => note = e.target.value;
+    preview();
+    p.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; render(); });
+    p.querySelectorAll('[data-payer]').forEach(b => b.onclick = () => { payer = +b.dataset.payer; render(); });
+    p.querySelectorAll('[data-person]').forEach(b => b.onclick = () => { let i = +b.dataset.person; selected.has(i) ? selected.delete(i) : selected.add(i); render(); });
+    $('#add').onclick = () => { let v = Math.round(+amount * 100); if (!Number.isSafeInteger(v) || v <= 0 || !selected.size)
+        return flash('Enter amount and select crew'); data.expenses.push({ title: note.trim() || cat, amount: v, payer, people: [...selected].sort((a, b) => a - b) }); let e = data.expenses.at(-1); shares(e).forEach(([i, v]) => { if (i !== payer)
+        animateMoney(payer, i); actors[i].userData.cheer = performance.now() + 1300; let el = label(actors[i], money(v), () => { }); el.classList.add('sharePop'); setTimeout(() => { el.remove(); labels = labels.filter(l => l.el !== el); }, 2200); }); amount = note = ''; save(); render(); flash('Pit stop saved!'); };
+    $('#finish').onclick = () => go(2);
+    p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (data.payments.length)
+        return flash('Undo payments first'); data.expenses.splice(+b.dataset.del, 1); save(); render(); });
+}
+else {
+    let tr = transfers();
+    p.innerHTML = `<h2>Campfire settlement</h2>${tr.length ? tr.map((t, i) => `<div class=line><span>${esc(data.members[t.from])} → ${esc(data.members[t.to])}<br><b>${money(t.amount)}</b></span><button data-pay=${i}>Mark paid</button></div>`).join('') : '<p>All square. Enjoy the trip!</p>'}<details><summary>Payment history (${data.payments.length})</summary>${data.payments.map((t, i) => `<div class=line><span>${esc(data.members[t.from])} → ${esc(data.members[t.to])} ${money(t.amount)}</span><button data-undo=${i}>Undo</button></div>`).join('')}</details><div class=line><button id=share>Copy summary</button><button onclick="print()">Print / PDF</button></div>`;
+    p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { let t = tr[+b.dataset.pay]; let v = prompt('Amount actually paid (₹)', (t.amount / 100).toFixed(2)); if (v === null)
+        return; let a = Math.round(+v * 100); if (!Number.isSafeInteger(a) || a <= 0 || a > t.amount)
+        return flash('Invalid payment'); data.payments.push({ ...t, amount: a }); animateMoney(t.from, t.to); actors[t.to].userData.cheer = performance.now() + 1800; actors[t.from].userData.cheer = performance.now() + 1800; save(); render(); });
+    p.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { data.payments.splice(+b.dataset.undo, 1); save(); render(); });
+    $('#share').onclick = async () => { let s = data.name + '\n' + data.expenses.map(e => e.title + ' ' + money(e.amount)).join('\n') + '\n' + tr.map(t => data.members[t.from] + ' → ' + data.members[t.to] + ' ' + money(t.amount)).join('\n'); try {
+        await navigator.clipboard.writeText(s);
+        flash('Copied');
+    }
+    catch {
+        prompt('Copy summary', s);
+    } };
+} }
+function frame(now) { requestAnimationFrame(frame); wheel.rotation.z = now * .00035; let x = stage === 0 ? -25 : stage === 1 ? ({ Stay: -5, Food: 4, Fuel: 12, Fun: 20, Other: 0 }[cat]) : 29; target.set(x, 0, stage === 2 ? 4 : 0); camTarget.lerp(target, .035); // Scene-specific camera composition, with independent yaw and elevation.
+const presets = stage === 0 ? [0.18, 0.32, 12] : stage === 2 ? [now * .00012, .40, 16] : [cat === 'Stay' ? .55 : cat === 'Food' ? -.25 : cat === 'Fuel' ? .8 : -.65, .55, 20];
+const base = viewMode === 'iso' ? [Math.PI/4,.615,30] : viewMode === 'world' ? [0,.40,19] : presets;
+const yaw = base[0] + orbit;
+const pitch = Math.max(.12,Math.min(1.48,base[1]+pitchOffset));
+const distance = base[2] * zoom;
+cameraPos.set(camTarget.x + Math.sin(yaw)*Math.cos(pitch)*distance, 1.5+Math.sin(pitch)*distance, camTarget.z + 2 + Math.cos(yaw)*Math.cos(pitch)*distance);
+const routeIndex = stage===0 ? 0 : stage===2 ? 5 : ({Stay:1,Food:2,Fuel:3,Fun:4,Other:2}[cat]);
+mapProgress += (routeIndex/5-mapProgress)*.035;
+const road = $('#mapRoad'); const point = road.getPointAtLength(road.getTotalLength()*mapProgress);
+$('#mapVan').setAttribute('transform',`translate(${point.x} ${point.y})`);
+ camera.position.lerp(cameraPos, .05); camera.lookAt(camTarget.x, 1.5, camTarget.z + 2); van.position.x += (x - van.position.x) * .025; van.position.z = roadZ(van.position.x); van.rotation.y = -Math.atan(.285 * Math.cos(van.position.x * .19)); actors.forEach((g, i) => { let a = i * 2 * Math.PI / Math.max(1, actors.length), r = Math.max(2.5, actors.length * .38); let tx = x + Math.cos(a) * r, tz = (stage === 2 ? 4 : 4) + Math.sin(a) * r; let moving = Math.hypot(tx - g.position.x, tz - g.position.z) > .12; g.userData.limbs.forEach(({ leg, arm, s }) => { leg.rotation.x = moving ? Math.sin(now * .012) * s * .65 : 0; arm.rotation.x = moving ? -Math.sin(now * .012) * s * .65 : 0; if (g.userData.cheer > now) {
+    arm.rotation.z = s * 2.4;
+    g.position.y = .3 + Math.abs(Math.sin(now * .015)) * .4;
+}
+else
+    arm.rotation.z = 0; }); g.position.x += (tx - g.position.x) * .07; g.position.z += (tz - g.position.z) * .07; if (!(g.userData.cheer > now))
+    g.position.y = .06 + Math.abs(Math.sin(now * .005 + i)) * .08; g.rotation.y = .25 * Math.sin(now * .002 + i); }); flame.scale.setScalar(1 + .12 * Math.sin(now * .02)); coins = coins.filter(c => { let t = (now - c.t) / 900; if (t < 0) {
+    c.m.visible = false;
+    return true;
+} if (t > 1) {
+    scene.remove(c.m);
+    return false;
+} c.m.visible = true; c.m.position.lerpVectors(actors[c.from].position, actors[c.to].position, t); c.m.position.y = 1.5 + Math.sin(t * Math.PI) * 2; c.m.rotation.z = t * 10; return true; }); renderer.render(scene, camera); labels.forEach(({ obj, el }) => { let v = obj.position.clone(); v.y += 2.2; v.project(camera); el.style.left = (v.x * .5 + .5) * innerWidth + 'px'; el.style.top = (-v.y * .5 + .5) * innerHeight + 'px'; el.style.display = Math.abs(v.x) > 1 || Math.abs(v.y) > 1 ? 'none' : 'block'; }); }
+addEventListener('resize', () => { perspective.aspect = innerWidth / innerHeight; perspective.updateProjectionMatrix(); resizeIso(); renderer.setSize(innerWidth, innerHeight); });
+let orbit = 0, zoom = 1, drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, orbit, pitchOffset }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', e => { if (drag)
+    { orbit = drag.orbit + (e.clientX - drag.x) * .008; pitchOffset = drag.pitchOffset + (e.clientY - drag.y)*.006; } });
+renderer.domElement.addEventListener('pointerup', e => { if (!drag)
+    return; let click = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7; drag = null; if (!click)
+    return; pointer.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(pointer, camera); let hits = ray.intersectObjects([...actors, ...destinations], true); if (hits.length) {
+    let o = hits[0].object;
+    while (o && !('index' in o.userData) && !o.userData.cat)
+        o = o.parent;
+    if (o?.userData.cat) {
+        cat = o.userData.cat;
+        go(1);
+    }
+    else if (o && stage === 1) {
+        payer = o.userData.index;
+        render();
+    }
+} });
+renderer.domElement.addEventListener('wheel', e => { zoom = Math.max(.55, Math.min(1.5, zoom + e.deltaY * .001)); resizeIso(); }, { passive: true });
+renderer.domElement.addEventListener('pointercancel',()=>{drag=null;});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{viewMode=b.dataset.view; orbit=0; pitchOffset=0; zoom=1; resizeIso(); updateView();});
+document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{const stop=b.dataset.stop; if(stop==='Crew')go(0); else if(stop==='Camp')go(2); else {cat=stop;go(1);} });
+resizeIso();
+rebuild();
+render();
+requestAnimationFrame(frame);
 
-    const narration = "Welcome to HTML Video Studio. High quality capture with automatic export.";
-    document.getElementById('captionBox').innerText = narration;
-
-    // Start narration and complete video automatically
-    setTimeout(() => {
-      speakText(narration, () => {
-        setTimeout(() => {
-          // Tell the parent studio that the animation is finished
-          window.parent.postMessage({ type: 'ANIMATION_COMPLETE' }, '*');
-        }, 1000);
-      });
-    }, 500);
-  <\/script>
-</body>
-</html>`;
-
-        // Initialize Editor
-        codeEditor.value = defaultTemplate;
-
-        function updatePreview() {
-            previewFrame.srcdoc = codeEditor.value;
-        }
-
-        runBtn.addEventListener('click', updatePreview);
-        window.addEventListener('load', updatePreview);
-
-        // Recording Button Handler
-        recordBtn.addEventListener('click', () => {
-            if (isRecording) {
-                stopRecording();
-            } else {
-                initiateRecordingSequence();
-            }
-        });
-
-        // Step 1: Prompt Share -> Make Fullscreen -> 5s Hold Countdown -> Start
-        async function initiateRecordingSequence() {
-            try {
-                // Request Screen + Audio sharing
-                const displayStream = await navigator.mediaDevices.getDisplayMedia({
-                    video: { displaySurface: "browser", frameRate: 60 },
-                    audio: true
-                });
-
-                // Request optional microphone
-                const audioTracks = [];
-                if (micToggle.checked) {
-                    try {
-                        const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                        audioTracks.push(...micStream.getAudioTracks());
-                    } catch (err) {
-                        console.warn("Microphone access unavailable or denied:", err);
-                    }
-                }
-
-                // Audio mixing
-                const displayAudioTracks = displayStream.getAudioTracks();
-                let finalAudioTracks = [];
-
-                if (displayAudioTracks.length > 0 && audioTracks.length > 0) {
-                    const audioCtx = new AudioContext();
-                    const dest = audioCtx.createMediaStreamDestination();
-                    const src1 = audioCtx.createMediaStreamSource(new MediaStream([displayAudioTracks[0]]));
-                    const src2 = audioCtx.createMediaStreamSource(new MediaStream([audioTracks[0]]));
-                    src1.connect(dest);
-                    src2.connect(dest);
-                    finalAudioTracks = dest.stream.getAudioTracks();
-                } else {
-                    finalAudioTracks = displayAudioTracks.length > 0 ? displayAudioTracks : audioTracks;
-                }
-
-                mixedStream = new MediaStream([
-                    ...displayStream.getVideoTracks(),
-                    ...finalAudioTracks
-                ]);
-
-                // Determine video container codec
-                let mimeType = 'video/webm;codecs=vp9,opus';
-                if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
-                if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')) {
-                    downloadMp4Btn.style.display = 'inline-flex';
-                }
-
-                recordedChunks = [];
-                mediaRecorder = new MediaRecorder(mixedStream, { mimeType });
-                mediaRecorder.ondataavailable = (e) => {
-                    if (e.data.size > 0) recordedChunks.push(e.data);
-                };
-                mediaRecorder.onstop = handleRecordingComplete;
-
-                // Stop recording if the browser share bar is closed manually
-                displayStream.getVideoTracks()[0].onended = () => {
-                    if (isRecording) stopRecording();
-                };
-
-                // Request Fullscreen immediately after user confirms share
-                if (stageWrapper.requestFullscreen) {
-                    await stageWrapper.requestFullscreen().catch((err) => console.warn(err));
-                }
-
-                // Run 5-second hold countdown overlay
-                countdownOverlay.style.display = 'flex';
-                let holdSeconds = 5;
-                countdownNumber.innerText = holdSeconds;
-
-                const holdInterval = setInterval(() => {
-                    holdSeconds--;
-                    if (holdSeconds > 0) {
-                        countdownNumber.innerText = holdSeconds;
-                        // Trigger re-render of pop-in animation
-                        countdownNumber.style.animation = 'none';
-                        void countdownNumber.offsetWidth;
-                        countdownNumber.style.animation = 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
-                    } else {
-                        clearInterval(holdInterval);
-                        countdownOverlay.style.display = 'none';
-                        startActualRecording();
-                    }
-                }, 1000);
-
-            } catch (err) {
-                console.error("Recording authorization was canceled or failed:", err);
-            }
-        }
-
-        // Step 2: Start capturing & reload animation from fresh zero state
-        function startActualRecording() {
-            // Fresh reload of preview animation at zero seconds
-            updatePreview();
-
-            mediaRecorder.start(200);
-            isRecording = true;
-
-            // UI updates
-            recordBtn.textContent = '■ Stop Recording';
-            recordBtn.classList.replace('btn-danger', 'btn-outline');
-            recordingTimer.style.display = 'inline-flex';
-            startTimer();
-        }
-
-        // Stop Recording
-        function stopRecording() {
-            if (!isRecording && !mediaRecorder) return;
-
-            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                mediaRecorder.stop();
-            }
-            if (mixedStream) {
-                mixedStream.getTracks().forEach(track => track.stop());
-            }
-
-            // Exit Fullscreen if active
-            if (document.fullscreenElement) {
-                document.exitFullscreen().catch(err => console.warn(err));
-            }
-
-            isRecording = false;
-            recordBtn.textContent = '● Start Recording';
-            recordBtn.classList.replace('btn-outline', 'btn-danger');
-            recordingTimer.style.display = 'none';
-            stopTimer();
-        }
-
-        // Automatic Stop Listener via postMessage
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'ANIMATION_COMPLETE') {
-                if (isRecording) {
-                    console.log('Animation completed. Auto-stopping recording...');
-                    stopRecording();
-                }
-            }
-        });
-
-        // Timer handlers
-        function startTimer() {
-            recordingSeconds = 0;
-            timeDisplay.textContent = '00:00';
-            timerInterval = setInterval(() => {
-                recordingSeconds++;
-                const mins = String(Math.floor(recordingSeconds / 60)).padStart(2, '0');
-                const secs = String(recordingSeconds % 60).padStart(2, '0');
-                timeDisplay.textContent = `${mins}:${secs}`;
-            }, 1000);
-        }
-
-        function stopTimer() {
-            clearInterval(timerInterval);
-        }
-
-        // Video Export & Download Dialog
-        function handleRecordingComplete() {
-            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
-            const videoUrl = URL.createObjectURL(blob);
-            recordedVideo.src = videoUrl;
-            exportModal.style.display = 'flex';
-
-            downloadWebmBtn.onclick = () => {
-                const a = document.createElement('a');
-                a.href = videoUrl;
-                a.download = `studio-video-${Date.now()}.webm`;
-                a.click();
-            };
-
-            downloadMp4Btn.onclick = () => {
-                const a = document.createElement('a');
-                a.href = videoUrl;
-                a.download = `studio-video-${Date.now()}.mp4`;
-                a.click();
-            };
-        }
-
-        closeModalBtn.addEventListener('click', () => {
-            exportModal.style.display = 'none';
-            recordedVideo.pause();
-        });
-    </script>
+</script>
 </body>
 </html>
-
-<!--
-Act as a Creative Motion Graphics Director and Senior Front-End Video Engineer. 
-
-Create a complete, single-file HTML/CSS/JS animation code designed to be rendered and recorded inside an automated HTML Video Studio.
-
-Here are the specifications for the video:
-
-1. VIDEO DETAILS & SCRIPT:
-- Topic / Concept: [e.g., Launching a new AI productivity app / Explaining Black Holes / A funny coffee shop comedy]
-- Target Duration: [e.g., 15 seconds / 30 seconds / 60 seconds]
-- Scene Breakdown & Script:
-  * Scene 1 (0s - 5s): [Describe visuals, character action, and spoken narration]
-  * Scene 2 (5s - 15s): [Describe visuals, character action, and spoken narration]
-  * Scene 3 (15s - 30s): [Describe call to action / ending]
-
-2. LANGUAGE & VOICE-OVER (TTS):
-- Spoken Language: [e.g., English (en-US), Spanish (es-ES), Hindi (hi-IN), French (fr-FR)]
-- Voice Gender: [Male / Female]
-- Audio Implementation: Use the browser's native window.speechSynthesis API to speak the narration script automatically. Timed dynamically to match the visual scene transitions. Add real-time subtitles/captions at the bottom of the screen.
-
-3. VISUAL STYLE & CHARACTERS:
-- Visual Style: [Choose one: 2D Flat Motion Design / Isometric Vector / Cyberpunk Neon / 3D Three.js WebGL / Storybook Cartoon]
-- Characters: [Choose: Animated SVG Vector Human / 2D Cartoon Character with expressive eye-blinks and mouth movement / 3D low-poly model loaded via CDN / Pure kinetic typography & geometric shapes]
-- Backgrounds & Effects: Dynamic CSS animations, particle effects, smooth camera transitions, or layered parallax.
-
-4. CRITICAL TECHNICAL REQUIREMENTS:
-- Self-Contained: Output everything in one single HTML file (HTML + embedded <style> + embedded <script>).
-- External Libraries: If 3D or advanced vector rigging is needed, load them only from public CDNs (e.g., Three.js, GSAP, or Lottie-web). Do not use local files or broken image links.
-- 16:9 Responsive Ratio: The composition must fill 100vw and 100vh, perfectly framed for a 1920x1080 video frame.
-- Sound & Tone: Include subtle procedural audio (using Web Audio API oscillators/chimes) for transitions or background atmosphere so the audio recorder captures rich audio.
-- MANDATORY AUTO-STOP SIGNAL: When the animation and voice-over finish at the exact target duration, trigger this exact JavaScript line so the recording studio automatically stops recording:
-  window.parent.postMessage({ type: 'ANIMATION_COMPLETE' }, '*');
-
-Now, generate the complete, production-ready HTML code without markdown placeholders or cutoffs.
- -->
